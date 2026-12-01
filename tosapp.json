@@ -21,7 +21,7 @@
   "upstream_url": "https://github.com/rclone/rclone",
   "upstream_license": "MIT",
   "descript": "WebDAV Server shares one folder on your NAS with Windows, macOS, Linux and mobile WebDAV clients. It offers read-write access over HTTP Basic authentication with a single account (user tos) and a random password kept in the data folder, and supports the standard WebDAV methods PROPFIND, PUT, GET, MKCOL, COPY, MOVE and DELETE. The container runs as uid 1000 on port 8112. There is no web admin UI and no built-in TLS. Files stay in /Volume1/DockerAppData/webdavdocker/media.",
-  "release_note": "1.76.0-1: remediated the listing review. C3: added PRIVACY.md and linked it from Help. C9: rewrote every language description to match the delivered service (single account, HTTP only, no web UI). T1: upstream ugeek/webdav has not been updated since 2022 and is built on end-of-life Debian 10, so the runtime was replaced with rclone 1.76.0, the current multi-arch release, and the old image is no longer used. Added the aarch64 package. Port 8112 and the data folder are unchanged.",
+  "release_note": "1.76.0-2: remediated the review. P2: Help opens the rendered page https://moechz.github.io/webdav/ (install, clients, backup, uninstall), not a source file. F11: README and Help document the data folder and how to delete it. T1: rclone 1.76.0 is the newest release (2026-11-06). The remaining High finding is zlib in the upstream Alpine 3.24.4 image, not compiled into libz and unused by the static rclone binary. Details in NOTICE and CHANGELOG. Port 8112 and data unchanged.",
   "important": "Open http://<NAS-IP>:8112/ and sign in as user 'tos' with the password stored in /Volume1/DockerAppData/webdavdocker/media/.webdav-password. That folder is the shared WebDAV root and files survive restarts and updates. Runs as uid 1000. Plain HTTP only, with no TLS in this package, so use a TLS reverse proxy before exposing it to the internet. No outbound connections at runtime. Needs DockerEngine. Privacy policy: see Help.",
   "healthcheck": [
     "CMD-SHELL",
@@ -35,8 +35,8 @@
   "github_repo": "webdav",
   "upstream_version": "1.76.0",
   "release_tag_prefix": "v",
-  "version": "1.76.0-1",
-  "help": "https://github.com/Moechz/webdav/blob/main/PRIVACY.md",
+  "version": "1.76.0-2",
+  "help": "https://moechz.github.io/webdav/",
   "official": "https://github.com/rclone/rclone",
   "license": "MIT",
   "docker_socket": false,
@@ -45,12 +45,12 @@
     "zh-cn": {
       "descript": "WebDAV Server 把 NAS 上的一个目录变成 WebDAV 共享，Windows、macOS、Linux 和手机客户端都能读写。使用 HTTP Basic 认证，只有一个账号 tos，密码随机生成并保存在数据目录；支持 PROPFIND、PUT、GET、MKCOL、COPY、MOVE、DELETE 等标准方法。容器以 uid 1000 运行，端口 8112，没有网页管理界面，也不内置 TLS。文件保存在 /Volume1/DockerAppData/webdavdocker/media。",
       "important": "打开 http://<NAS-IP>:8112/，用户名 tos，密码见 /Volume1/DockerAppData/webdavdocker/media/.webdav-password。该目录就是 WebDAV 共享根目录，重启和升级不会丢失文件。容器以 uid 1000 运行。本包只提供 HTTP，不内置 TLS；暴露到公网前请配置带 TLS 的反向代理。运行时不主动外呼。需要 DockerEngine。隐私政策见帮助链接。",
-      "release_note": "1.76.0-1：按上轮审核意见整改。C3：新增 PRIVACY.md 并在帮助链接中指向它。C9：重写所有语言描述，使其与实际交付一致（单一账号、仅 HTTP、无网页界面）。T1：上游 ugeek/webdav 自 2022 年后未更新，且基于已停止维护的 Debian 10，因此改用当前多架构版本 rclone 1.76.0，不再使用旧镜像。新增 aarch64 套件。端口 8112 与数据目录不变。"
+      "release_note": "1.76.0-2：按审核意见整改。P2：帮助链接改为渲染后的页面 https://moechz.github.io/webdav/（安装、客户端、备份、卸载），不再是源码页。F11：README 与帮助页写明数据目录及卸载时的删除方式。T1：rclone 1.76.0 已是最新（2026-11-06）；剩余高危项来自上游 Alpine 3.24.4 镜像内的 zlib，该模块未编入 libz，静态 rclone 也不使用。详见 NOTICE/CHANGELOG。端口 8112 与数据目录不变。"
     },
     "zh-hk": {
       "descript": "WebDAV Server 把 NAS 上的一個目錄變成 WebDAV 共享，Windows、macOS、Linux 和手機客戶端都能讀寫。使用 HTTP Basic 認證，只有一個帳號 tos，密碼隨機產生並保存在資料目錄；支援 PROPFIND、PUT、GET、MKCOL、COPY、MOVE、DELETE 等標準方法。容器以 uid 1000 執行，連接埠 8112，沒有網頁管理介面，也不內建 TLS。檔案保存在 /Volume1/DockerAppData/webdavdocker/media。",
       "important": "開啟 http://<NAS-IP>:8112/，使用者名稱 tos，密碼見 /Volume1/DockerAppData/webdavdocker/media/.webdav-password。該目錄就是 WebDAV 共享根目錄，重新啟動和升級不會遺失檔案。容器以 uid 1000 執行。本包只提供 HTTP，不內建 TLS；公開到網際網路前請設定帶 TLS 的反向代理。執行時不主動外呼。需要 DockerEngine。隱私政策見說明連結。",
-      "release_note": "1.76.0-1：依上輪審核意見整改。C3：新增 PRIVACY.md 並在說明連結中指向它。C9：重寫所有語言描述，使其與實際交付一致（單一帳號、僅 HTTP、無網頁介面）。T1：上游 ugeek/webdav 自 2022 年後未更新，且基於已停止維護的 Debian 10，因此改用目前多架構版本 rclone 1.76.0，不再使用舊鏡像。新增 aarch64 套件。連接埠 8112 與資料目錄不變。"
+      "release_note": "1.76.0-2：依審核意見整改。P2：說明連結改為渲染後的頁面 https://moechz.github.io/webdav/（安裝、客戶端、備份、卸載），不再是原始碼頁。F11：README 與說明頁寫明資料目錄及卸載時的刪除方式。T1：rclone 1.76.0 已是最新（2026-11-06）；剩餘高危項來自上游 Alpine 3.24.4 鏡像內的 zlib，該模組未編入 libz，靜態 rclone 也不使用。詳見 NOTICE/CHANGELOG。連接埠 8112 與資料目錄不變。"
     }
   },
   "platforms": [

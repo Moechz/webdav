@@ -21,7 +21,8 @@ multi-tenant account system.
 
 | | |
 |---|---|
-| Runtime | `rclone serve webdav` from `rclone/rclone:1.76.0` (Docker Hub, unmodified) |
+| Runtime | `rclone serve webdav` from `rclone/rclone:1.76.0` (Docker Hub, unmodified, pinned by index digest) |
+| Help | <https://moechz.github.io/webdav/> (rendered page built from `docs/`) |
 | Open | `http://<NAS-IP>:8112/` (container port 8080) |
 | Authentication | HTTP Basic, **single account** `tos`, random password generated on first start |
 | Password file | `/Volume1/DockerAppData/webdavdocker/media/.webdav-password` (mode `0600`, hidden from WebDAV clients) |
@@ -59,28 +60,36 @@ The password is read from the file on every start, so upgrades preserve it.
 .
 ├── CHANGELOG.md              # release history, one section per packaging version
 ├── LICENSE                   # MIT for the packaging
-├── NOTICE.md                 # third-party notices, image digest, licences
-├── PRIVACY.md                # privacy policy (linked from the app's Help field)
+├── NOTICE.md                 # third-party notices, image digest, licences, CVE status
+├── PRIVACY.md                # privacy policy
 ├── README.md                 # this file
 ├── TOSAppSelfTestingTool     # official TerraMaster package checker
+├── docs/index.md             # rendered help page (GitHub Pages, the `help` URL)
 ├── scripts/
 │   ├── build.sh              # stage + verify + pack one architecture
 │   └── build-dual.sh         # build x86_64 and aarch64, run the official check
 ├── src/
-│   ├── config.ini            # TOS metadata (help links to PRIVACY.md)
+│   ├── config.ini            # TOS metadata (help -> https://moechz.github.io/webdav/)
 │   ├── docker-compose.yml    # image, port, volume, healthcheck, entrypoint
 │   ├── entrypoint.sh         # password generation + rclone exec
 │   ├── webdavdocker.lang     # 23-language store text
 │   └── webdavdocker.svg      # icon
-├── test/install-and-verify.sh # on-device E2E (needs root, destructive)
+├── test/
+│   ├── install-and-verify.sh # on-device E2E (needs root, destructive)
+│   └── smoke.sh              # functional WebDAV gate (base URL + password file)
 ├── tools/verify.py           # review-standards self-check
 └── tosapp.json               # build spec and translations
 ```
 
+The rendered help page is published from `docs/` by GitHub Pages at
+<https://moechz.github.io/webdav/>. It is the `help` value in `config.ini`, so a
+change to the help text must be made in `docs/index.md` and re-checked in the
+built package.
+
 ## Privacy
 
-The full policy is [`PRIVACY.md`](PRIVACY.md) and is also linked from the app's
-Help field. In short:
+The full policy is [`PRIVACY.md`](PRIVACY.md), also linked from the rendered help
+page that the app's Help button opens. In short:
 
 - Everything stays on your NAS. The developer receives no files, names,
   passwords or logs.
@@ -125,12 +134,20 @@ packages. Both must print `check passed`.
 ./TOSAppSelfTestingTool -c out/webdavdocker_x86_64.tar.gz
 ./TOSAppSelfTestingTool -c out/webdavdocker_aarch64.tar.gz
 python3 ../stage.py . --timeout 300      # isolated compose run, no production data
+python3 ../smoke.py . --timeout 300      # restart/log/page health probe
+bash test/smoke.sh http://127.0.0.1:<staging-port> <staging data>/.webdav-password
 ```
 
 `stage.py` rewrites the volumes and ports into a temporary directory, starts the
 package with `docker compose`, waits for `healthy`, checks the HTTP response and
 the non-root user, then removes everything. It never touches
 `/Volume1/DockerAppData`.
+
+`test/smoke.sh` is the functional gate: 401 without credentials, wrong-password
+rejection, the authenticated listing, `PROPFIND`, `PUT`/`GET`/`HEAD`, `MKCOL`,
+`COPY`, `MOVE`, the excluded password file and the final `DELETE` cleanup. It
+takes the base URL as its first argument and reads the password from
+`WEBDAV_PASSWORD` or from a password file given as the second argument.
 
 The on-device script `test/install-and-verify.sh` installs through the official
 `-i` path and deletes the app data; it is for a disposable test NAS, **not** for
@@ -144,7 +161,30 @@ a NAS that already runs the listed app.
 
 There is no other application data. Logs live only in Docker's log buffer. The
 TOS App Center's Docker packages have no uninstall hook, so removing the package
-keeps the data folder unless you explicitly delete it.
+keeps the data folder unless you explicitly delete it. To remove every trace:
+
+```bash
+# uninstall the application first, then:
+rm -rf /Volume1/DockerAppData/webdavdocker/
+docker rmi rclone/rclone:1.76.0          # optional, only if nothing else uses it
+```
+
+## Known vulnerability status (review item T1)
+
+`rclone 1.76.0` (built 2026-11-06) is the newest upstream release; there is no
+`v1.77.x`, and Docker Hub tags `1.76`, `1.76.0` and `latest` all resolve to the
+same multi-architecture index digest, so there is no newer or rebuilt image to
+move to. The pinned image is Alpine 3.24.4 with `zlib 1.3.2-r1`, which is listed
+as **CVE-2026-4738** (CVSS 4.0 base 9.4) — fixed in Alpine `zlib 1.4-r0`, which
+the image does not contain.
+
+Reachability was checked on the image itself: `libz.so.1` does not contain the
+`inflateBack9` symbols named by the CVE, and `rclone` is a statically linked Go
+binary that does not use the system zlib. The Go toolchain finding
+`CVE-2026-97054` (MaxBytesReader race) does not apply to `rclone serve webdav`,
+which never calls `http.MaxBytesReader`. See [`NOTICE.md`](NOTICE.md) for the
+full evidence, the reasoning against shipping a self-built image, and the
+follow-up plan (re-pin when upstream publishes a rebuilt image).
 
 ## Upgrade from 1.0.0-3
 
@@ -158,6 +198,14 @@ keeps the data folder unless you explicitly delete it.
 - aarch64 is now built from the same pinned image index. A separate aarch64 App
   record is created on the developer platform because TOS tracks one record per
   architecture.
+
+## Upgrade from 1.76.0-1
+
+`1.76.0-2` is a packaging-only update: the help link now points at the rendered
+page, the uninstall instructions and the T1 status are documented, and the
+functional smoke test was added. The container image, the port (`8112`), the
+volume (`…/webdavdocker/media`) and the password file are unchanged, so an
+in-place upgrade keeps every client working.
 
 ## Limitations
 

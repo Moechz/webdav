@@ -1,9 +1,10 @@
 # Privacy Policy — WebDAV Server for TerraMaster TOS (`webdavdocker`)
 
-**Last updated:** 25 November 2026
+**Last updated:** 1 December 2026
 **Data controller / contact:** Moechz — moechz@163.com
 **Applies to:** version `1.76.0-1` and later of the TOS application
 `webdavdocker`, the container image it runs and this repository.
+**Public help page:** <https://moechz.github.io/webdav/>
 
 ## 1. Summary
 

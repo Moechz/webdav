@@ -2,6 +2,83 @@
 
 All notable user-visible changes to the WebDAV Server TOS application package.
 
+## 1.76.0-2 — 2026-12-01
+
+Remediation of the `1.76.0-1` listing review (aarch64 on hold). The package
+raised three items: **P2** (blocking), **F11** and **T1**.
+
+### P2 — help link was a source-browsing page (fixed)
+
+`config.ini.help` pointed at `https://github.com/Moechz/webdav/blob/main/PRIVACY.md`,
+which the reviewer classified as a source-code browsing page rather than a
+rendered help document. The help URL is now the GitHub Pages site built from
+`docs/`:
+
+- **<https://moechz.github.io/webdav/>** — install, sign-in, client setup,
+  password rotation, backup, uninstall, privacy, security, troubleshooting.
+- The page is public, needs no sign-in, and is not a code-hosting browse view.
+- `tools/verify.py` now fails the build when `help` is not an `https://` URL,
+  points at a private/loopback address or a `file:`/relative path, or matches
+  `github.com/<owner>/<repo>/(blob|tree|raw)/`.
+
+### F11 — data left after uninstall (documented, platform limitation)
+
+TOS Docker packages have **no uninstall hook**, so the data folder cannot be
+removed by the package itself. `README.md` and the help page now spell out the
+one data directory, the App Center “delete data” option and the exact manual
+command (`rm -rf /Volume1/DockerAppData/webdavdocker/`). No other application
+data exists.
+
+### T1 — High/Critical CVE (cannot be fixed from the packaging side)
+
+The review attached no CVE number or component name, so the finding was
+reconstructed from the pinned image and public vulnerability databases:
+
+| Item | Evidence |
+|---|---|
+| Runtime release | `rclone v1.76.0`, built 2026-11-06, **the newest upstream release**; GitHub has no `v1.77.x` and the Docker Hub tag list has no newer build. |
+| Image | `rclone/rclone:1.76.0@sha256:7cbeec24…e466`; the tags `1.76`, `1.76.0` and `latest` all resolve to that same index digest, so there is no rebuilt image to move to. |
+| Base OS | Alpine Linux **3.24.4**; `zlib 1.3.2-r1` is affected by **CVE-2026-4738** (NVD CVSS 4.0 base score **9.4 CRITICAL**). Alpine fixed it in `zlib 1.4-r0`, which is already in the v3.24 package index — the image simply has not been rebuilt. |
+| Go stdlib | `rclone` is built with **go1.27.3**; `GO-2026-6859` / `CVE-2026-97054` (MaxBytesReader header race, fixed in go1.27.4) applies to the toolchain, not to this package. |
+
+Why it is not fixed here:
+
+1. There is no newer rclone release or rebuilt rclone image to upgrade to, and
+   the image digest is already pinned.
+2. Building our own image (`alpine` + static rclone binary) would replace a
+   verified upstream image with an unmaintained local rebuild, cannot be
+   runtime-tested on aarch64 on this NAS, and would still carry the go1.27.3
+   build. That is exactly the unverified runtime we must not introduce for a
+   CVE fix.
+3. The remaining exposure is therefore an upstream rebuild, not a packaging
+   change.
+
+Compensating controls and reachability (verified on the pinned image):
+
+- Alpine's `libz.so.1` does **not** contain the `inflateBack9` symbol named by
+  CVE-2026-4738, so the vulnerable module is not compiled into the library.
+- `rclone` is a **statically linked Go binary** and does not use the system
+  zlib at all; `busybox` links only musl.
+- `rclone serve webdav` does not use `http.MaxBytesReader`, the only trigger
+  for CVE-2026-97054 in this deployment (only `rclone serve restic`/`dlna`,
+  which this package does not start, do).
+- The service makes no outbound connections and is meant for a trusted LAN or
+  behind a TLS reverse proxy; Basic auth over plain HTTP is the larger risk and
+  is documented.
+
+Follow-up plan: re-check rclone releases (and Docker Hub digests for `1.76.x`)
+on every review round; when a new upstream image appears, re-pin by index digest
+and re-scan. The residual risk remains visible to the next scan until then.
+
+### Packaging / verification
+
+- Version bumped to **1.76.0-2**; host port 8112 and the data folder are
+  unchanged.
+- Added `test/smoke.sh` (functional WebDAV gate: 401, wrong password, listing,
+  PROPFIND, PUT/GET/HEAD, MKCOL, COPY, MOVE, excluded password file, cleanup).
+- `tools/verify.py` additionally rejects ASCII semicolons in `lang` values so a
+  store-parser truncation cannot come back.
+
 ## 1.76.0-1 — 2026-11-25
 
 Remediation of the App Center listing review for `1.0.0-3` (C3, C9, T1),

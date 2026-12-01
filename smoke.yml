@@ -1,0 +1,14 @@
+# smoke.py probe overrides for the WebDAV Server package.
+#
+# The WebDAV root is protected by HTTP Basic authentication: an unauthenticated
+# GET / is expected to answer 401 with a short challenge body, not a 200 page.
+# Declaring the expected status here keeps smoke.py's generic "page looks like
+# an empty shell" heuristic from firing on a correct 401.
+#
+# The real functional coverage is test/smoke.sh (which smoke.py also runs):
+# 401 without credentials, wrong-password rejection, the authenticated listing,
+# PROPFIND, PUT/GET/HEAD, MKCOL, COPY, MOVE, the excluded password file and the
+# DELETE cleanup.
+checks:
+  - url: /
+    expect_status: [401]
